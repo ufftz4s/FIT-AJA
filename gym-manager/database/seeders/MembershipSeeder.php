@@ -1,0 +1,65 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
+
+class MembershipSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // Ambil semua user customer
+        $customers = User::where('role', 'customer')->get();
+        
+        if ($customers->count() == 0) {
+            $this->command->info('No customers found. Skipping MembershipSeeder.');
+            return;
+        }
+
+        $memberships = [];
+        
+        foreach ($customers as $index => $customer) {
+            // Semua customer dibuat dengan status inactive untuk testing payment
+            $memberships[] = [
+                'user_id'       => $customer->id,
+                'start_time'    => null,
+                'end_time'      => null,
+                'total_amount'  => 200000,
+                'status'        => 'inactive',
+                'payment_status'=> 'pending',
+                'created_at'    => now(),
+                'updated_at'    => now(),
+            ];
+        }
+
+        DB::table('memberships')->insert($memberships);
+        
+        $this->command->info('Successfully created ' . count($memberships) . ' memberships.');
+    }
+
+    /**
+     * Tentukan status membership berdasarkan tanggal berakhir
+     */
+    private function getMembershipStatus($endDate)
+    {
+        $now = Carbon::now();
+        
+        if ($now->gt($endDate)) {
+            return 'inactive'; // Sudah lewat tanggal berakhir
+        } else {
+            return 'active'; // Masih aktif
+        }
+    }
+
+    /**
+     * Dapatkan random payment status
+     */
+    private function getRandomPaymentStatus()
+    {
+        $statuses = ['paid', 'paid', 'paid', 'pending', 'failed']; // 60% paid, 20% pending, 20% failed
+        return $statuses[array_rand($statuses)];
+    }
+}
